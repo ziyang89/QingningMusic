@@ -42,7 +42,7 @@
 
 ## 下载安装
 
-下载 [`FnMusicCar-0.9.20.apk`](FnMusicCar-0.9.20.apk)（约 22 MB），安装到车机或平板：
+在 [Releases](https://github.com/ziyang89/QingningMusicCar/releases) 下载 [`FnMusicCar-0.9.20.apk`](https://github.com/ziyang89/QingningMusicCar/releases/download/v0.9.20/FnMusicCar-0.9.20.apk)（约 22 MB），安装到车机或平板：
 
 1. 首次打开填入 NAS 地址和账号即可
 2. Android 13 及以上会请求通知权限，点「始终允许」——车机媒体中心需要它才能显示曲目信息
