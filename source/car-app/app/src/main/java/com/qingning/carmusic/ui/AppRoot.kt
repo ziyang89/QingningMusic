@@ -89,11 +89,19 @@ fun AppRoot(vm: CarViewModel = viewModel()) {
     // 切歌就跟一次歌词（有缓存时同步命中，不会闪）
     LaunchedEffect(vm.current.id) { vm.loadLyric() }
 
-    // 退到后台的瞬间把「在放哪首 / 放到哪」落盘：进程被系统杀掉后回来能接着放
+    // 退到后台的瞬间把「在放哪首 / 放到哪」落盘：进程被系统杀掉后回来能接着放；
+    // 同时告诉 VM 前后台状态：后台时进度轮询降频（1.5s 一次），省 CPU / 唤醒
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) vm.persistSession()
+            when (event) {
+                Lifecycle.Event.ON_START -> vm.setAppForeground(true)
+                Lifecycle.Event.ON_STOP -> {
+                    vm.setAppForeground(false)
+                    vm.persistSession()
+                }
+                else -> Unit
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

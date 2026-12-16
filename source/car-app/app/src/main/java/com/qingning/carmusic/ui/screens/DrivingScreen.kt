@@ -70,7 +70,7 @@ private val VolumeSide = 60.dp
  *   下段 音量 + 三个巨大传输键
  * 三段拉开是为了把歌词塞进中间那道空档：信息上移、按键下移，视线不用来回找。
  *
- * 封面做成 CD 盘：圆形裁切 + 一圈细纹 + 中心孔，播放时匀速转。
+ * 封面做成光盘：圆形裁切封面 + 细密同心纹路，不打中心孔，播放时匀速转。
  */
 @Composable
 fun DrivingScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
@@ -108,8 +108,8 @@ fun DrivingScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                // 封面最多占 30% 宽，且不高于可用高度
-                val art = minOf(maxHeight * 0.86f, maxWidth * 0.30f)
+                // 封面放大：最多占 36% 宽，且不高于可用高度
+                val art = minOf(maxHeight * 0.92f, maxWidth * 0.36f)
                 // 左列只拿剩下的 54%，中间留出空档 —— 中轴因此比「把剩下的都给左列」时左移；
                 // 右侧再留一条和中间空档等宽的边距，把 CD 盘整体往左收，右缘不再贴边
                 val gap = maxWidth * 0.08f
@@ -246,7 +246,7 @@ fun DrivingScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
 
                     Spacer(Modifier.width(gap))
 
-                    // ---------- 右：CD 盘 ----------
+                    // ---------- 右：光盘（不打孔，整体放大） ----------
                     CdDisc(track, art, vm.playing)
                     // 右侧边距：把盘面从右缘往左推，视觉中心和左列更平衡
                     Spacer(Modifier.width(gap))
@@ -315,7 +315,7 @@ private fun VolumeBar(fraction: Float, width: Dp, onFraction: (Float) -> Unit) {
 }
 
 /**
- * CD 唱片：封面圆形裁切 + 一圈细纹 + 中心孔，播放时匀速旋转。
+ * 光盘封面：圆形裁切 + 一圈细纹，不打中心孔，播放时匀速旋转。
  *
  * 旋转用 `Animatable` 而不是 `rememberInfiniteTransition`：暂停时前者能就地停住，
  * 后者只能一直转或归零重来，会突然跳一下角度。
@@ -329,7 +329,7 @@ private fun CdDisc(track: Track, size: Dp, playing: Boolean) {
         while (true) {
             val from = angle.value % 360f
             angle.snapTo(from)
-            // 10 秒一圈（约 6 rpm），比真实 CD 慢，车机上不晃眼
+            // 10 秒一圈，比真实 CD 慢，车机上不晃眼
             angle.animateTo(from + 360f, tween(durationMillis = 10_000, easing = LinearEasing))
         }
     }
@@ -347,7 +347,7 @@ private fun CdDisc(track: Track, size: Dp, playing: Boolean) {
                 )
         )
 
-        // 盘面：封面 + 纹路 + 中心孔，一起转
+        // 盘面：封面 + 纹路，一起转（不打中心孔，封面整片铺满）
         Box(
             Modifier
                 .matchParentSize()
@@ -358,22 +358,14 @@ private fun CdDisc(track: Track, size: Dp, playing: Boolean) {
 
             Canvas(Modifier.matchParentSize()) {
                 val r = this.size.minDimension / 2f
-                // 数据区细纹
-                for (i in 1..11) {
+                // 数据区细纹（比原版多铺到更靠中心的位置，去掉孔之后盘心不空）
+                for (i in 1..16) {
                     drawCircle(
                         color = Color.White.copy(alpha = 0.05f),
-                        radius = r * (0.50f + i * 0.042f),
+                        radius = r * (0.34f + i * 0.040f),
                         style = Stroke(width = r * 0.007f),
                     )
                 }
-                // 盘心压暗一圈，让中心孔不突兀
-                drawCircle(color = Color.Black.copy(alpha = 0.55f), radius = r * 0.20f)
-                drawCircle(color = Color(0xFF0A0A0C), radius = r * 0.13f)
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.12f),
-                    radius = r * 0.135f,
-                    style = Stroke(width = r * 0.012f),
-                )
             }
         }
 

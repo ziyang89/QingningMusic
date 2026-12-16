@@ -11,10 +11,13 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +43,7 @@ fun SettingsScreen(vm: CarViewModel) {
     // flac → mp3 320 → mp3 128」的自动降级（见 PlaybackBridge / CarViewModel）。
     // 驾驶模式也不在这里开关：顶栏圆键直接进（无持久开关，退出即关）。
     val ctx = LocalContext.current
+    var showClearConfirm by remember { mutableStateOf(false) }
     val cacheRev = AudioCache.revision
     val cleared = vm.cacheClearedTick
     val cache = remember(cacheRev, cleared) { AudioCache.stats() }
@@ -81,7 +85,7 @@ fun SettingsScreen(vm: CarViewModel) {
                     tone = ChipTone.Neutral,
                     height = 42.dp,
                     fontSize = 15.sp,
-                    onClick = { if (!vm.clearingCache) vm.clearCache() },
+                    onClick = { if (!vm.clearingCache) showClearConfirm = true },
                 )
             }
         }
@@ -122,9 +126,27 @@ fun SettingsScreen(vm: CarViewModel) {
                 )
             }
         }
+
+        if (showClearConfirm) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirm = false },
+                title = { Text("清除缓存") },
+                text = { Text("将删除本机缓存的音频、封面和歌词（约 ${formatBytes(cache.second + assets.second)}）。登录状态和播放记录不受影响，确定继续？") },
+                confirmButton = {
+                    FnChip("清除", tone = ChipTone.Brand, height = 40.dp, fontSize = 15.sp) {
+                        showClearConfirm = false
+                        vm.clearCache()
+                    }
+                },
+                dismissButton = {
+                    FnChip("取消", tone = ChipTone.Neutral, height = 40.dp, fontSize = 15.sp) {
+                        showClearConfirm = false
+                    }
+                },
+            )
+        }
     }
 }
-
 @Composable
 private fun FnSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     Switch(

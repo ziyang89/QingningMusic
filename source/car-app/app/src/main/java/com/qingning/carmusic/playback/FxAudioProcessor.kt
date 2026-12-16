@@ -7,7 +7,6 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -245,9 +244,6 @@ class FxAudioProcessor : BaseAudioProcessor() {
     private var prev: FxChain? = null
     private var rampPos = 0
     private var rampLen = 1
-    private var logAccIn = 0.0
-    private var logAccOut = 0.0
-    private var logAccFrames = 0
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         sampleRate = inputAudioFormat.sampleRate
@@ -259,9 +255,6 @@ class FxAudioProcessor : BaseAudioProcessor() {
         prev = null
         rampPos = 0
         rampLen = (sampleRate / 100).coerceAtLeast(1) // 10ms 交叉淡化
-        logAccIn = 0.0
-        logAccOut = 0.0
-        logAccFrames = 0
         Log.i(TAG, "configure sr=$sampleRate ch=$channelCount enc=$encoding processable=$processable preset=${SoundEffects.audioPreset.name}")
         return inputAudioFormat
     }
@@ -311,8 +304,6 @@ class FxAudioProcessor : BaseAudioProcessor() {
             return
         }
 
-        var sumIn = 0.0
-        var sumOut = 0.0
         for (i in 0 until frames) {
             val xl: Float
             val xr: Float
@@ -346,27 +337,8 @@ class FxAudioProcessor : BaseAudioProcessor() {
                 out.putShort((ol.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
                 if (ch == 2) out.putShort((or.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
             }
-            sumIn += xl.toDouble() * xl + (if (ch == 2) xr.toDouble() * xr else 0.0)
-            sumOut += ol.toDouble() * ol + (if (ch == 2) or.toDouble() * or else 0.0)
         }
         out.flip()
-
-        // 每秒一条 RMS 日志，方便验收音效确实在处理（不参与业务逻辑）
-        logAccIn += sumIn
-        logAccOut += sumOut
-        logAccFrames += frames
-        if (logAccFrames >= sampleRate) {
-            val n = logAccFrames * ch
-            val rIn = sqrt(logAccIn / n)
-            val rOut = sqrt(logAccOut / n)
-            Log.d(
-                TAG,
-                String.format(Locale.US, "rms in=%.4f out=%.4f preset=%s", rIn, rOut, c.preset.name),
-            )
-            logAccIn = 0.0
-            logAccOut = 0.0
-            logAccFrames = 0
-        }
     }
 
     companion object {

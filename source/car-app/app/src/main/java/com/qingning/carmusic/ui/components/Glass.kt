@@ -40,6 +40,9 @@ import com.qingning.carmusic.ui.theme.FnShape
  * 真实 backdrop blur 在 Compose 下没有原生 API（Modifier.blur 只糊自身），
  * 而且车机 SoC 上逐帧模糊开销高。这里用渐变模拟，观感一致、零性能代价。
  */
+/** 胶囊形状（50% 圆角）：每次重建都 new 一个没必要，复用同一个实例 */
+private val PillShape = RoundedCornerShape(percent = 50)
+
 object Glass {
     /** 面板填充：垂直渐变，顶亮底沉 */
     val Fill = Brush.verticalGradient(
@@ -183,7 +186,7 @@ fun GlassPill(
     strong: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = PillShape
     Box(
         modifier
             .then(if (height != null) Modifier.height(height) else Modifier)

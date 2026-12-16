@@ -48,7 +48,7 @@ import java.util.Calendar
  */
 @Composable
 fun HomeScreen(vm: CarViewModel) {
-    val recent = vm.recentTracks
+    val recent = remember(vm.tracks) { vm.recentTracks }
     // 收藏要过一遍全库（几千首）：只在曲库或收藏变化时重算，别跟着每次重组跑
     val favList = remember(vm.tracks, vm.favorites) { vm.favoriteTracks }
     val rec = vm.recommended

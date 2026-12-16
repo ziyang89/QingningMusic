@@ -14,9 +14,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import com.qingning.carmusic.ui.theme.FnMotion
 
 /**
@@ -28,8 +33,18 @@ import com.qingning.carmusic.ui.theme.FnMotion
 fun Modifier.pressScale(
     interaction: MutableInteractionSource,
     pressedScale: Float = 0.90f,
+    haptic: Boolean = true,
 ): Modifier {
     val pressed by interaction.collectIsPressedAsState()
+    // 规范要求：按钮点击要有震动反馈（车机戴手套/盲操时触觉确认）
+    val view = LocalView.current
+    var wasPressed by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (pressed && !wasPressed && haptic) {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+        wasPressed = pressed
+    }
     val s by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 900f),

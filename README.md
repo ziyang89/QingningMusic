@@ -42,7 +42,7 @@
 
 ## 下载安装
 
-在 [Releases](https://github.com/ziyang89/QingningMusicCar/releases) 下载 [`FnMusicCar-0.9.20.apk`](https://github.com/ziyang89/QingningMusicCar/releases/download/v0.9.20/FnMusicCar-0.9.20.apk)（约 22 MB），安装到车机或平板：
+在 [Releases](https://github.com/ziyang89/QingningMusicCar/releases) 下载 [`FnMusicCar-0.9.27.apk`](https://github.com/ziyang89/QingningMusicCar/releases/download/v0.9.27/FnMusicCar-0.9.27.apk)（约 22 MB），安装到车机或平板：
 
 1. 首次打开填入飞牛 NAS 地址和账号即可
 2. Android 13 及以上会请求通知权限，点「始终允许」——车机媒体中心需要它才能显示曲目信息
@@ -62,6 +62,9 @@
 
 ## 版本记录
 
+- **0.9.27**：全面优化内存与性能，切歌、滚动歌词更流畅，冷启动更快
+- **0.9.25**：驾驶模式封面放大，去掉中心孔
+- **0.9.22**：播放页左右留白加大，进度条更紧凑
 - **0.9.20**：媒体通知增强，车机媒体中心 / 仪表可读取曲目信息
 - **0.9.19**：播放页封面与时长行对齐
 - **0.9.18**：取消全屏选项（固定显示系统栏），歌词 3 行半、控件上移

@@ -3,6 +3,8 @@ package com.qingning.carmusic.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,7 +32,15 @@ object AudioCache {
     private const val KEY_ENABLED = "auto_cache"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val main = Handler(Looper.getMainLooper())
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * 已落盘缓存的索引：曲目 id → 文件。ConcurrentHashMap，主线程装队列与 IO 线程清缓存并发安全（init / onPlayed 下载完成回主线程 / clearAll）。
+     * 之前 cachedUri() 每次都去 stat 磁盘，装 4000 首队列时要 stat 4000 次；有了内存索引，
+     * 未缓存的曲目直接返回 null，只有命中那几首才碰文件。
+     */
+    private val cachedFiles = ConcurrentHashMap<String, File>()
 
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
@@ -49,6 +59,16 @@ object AudioCache {
         appContext = app
         prefs = app.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         enabled = prefs?.getBoolean(KEY_ENABLED, true) ?: true
+        indexExisting()
+    }
+
+    /** 启动时扫一遍缓存目录，把已有文件记进内存索引（最多 MAX_TRACKS 个文件，开销可忽略） */
+    private fun indexExisting() {
+        val d = File(appContext?.filesDir, "audio_cache")
+        d.listFiles { f -> f.isFile && !f.name.endsWith(".part") }?.forEach { f ->
+            val id = f.name.substringBeforeLast('.')
+            if (id.isNotBlank()) cachedFiles[id] = f
+        }
     }
 
     fun setEnabled(context: Context, on: Boolean) {
@@ -80,25 +100,35 @@ object AudioCache {
     private fun fileOf(track: Track): File? =
         if (track.id.isBlank()) null else dir()?.let { File(it, "${track.id}.${extOf(track)}") }
 
-    /** 已有缓存时返回本地播放地址（file://...），没有返回 null */
+    /** 已有缓存时返回本地播放地址（file://...），没有返回 null（未命中不碰磁盘） */
     fun cachedUri(track: Track): String? {
-        val f = fileOf(track) ?: return null
-        return if (f.exists() && f.length() > 0) Uri.fromFile(f).toString() else null
+        if (track.id.isBlank()) return null
+        val f = cachedFiles[track.id] ?: return null
+        return if (f.exists() && f.length() > 0) {
+            Uri.fromFile(f).toString()
+        } else {
+            cachedFiles.remove(track.id)
+            null
+        }
     }
 
     /** 曲目开始播放时调用：命中缓存刷新 LRU；未命中且开关开启则后台下载 */
     fun onPlayed(track: Track) {
-        val f = fileOf(track) ?: return
-        if (f.exists() && f.length() > 0) {
-            f.setLastModified(System.currentTimeMillis())
+        if (track.id.isBlank()) return
+        val hit = cachedFiles[track.id]
+        if (hit != null && hit.exists() && hit.length() > 0) {
+            hit.setLastModified(System.currentTimeMillis())
             return
         }
+        if (hit != null) cachedFiles.remove(track.id)
+        val f = fileOf(track) ?: return
         if (!enabled || !isCacheable(track)) return
         val url = track.streamUri ?: return
         if (!inFlight.add(track.id)) return
         scope.launch {
             try {
                 val req = Request.Builder().url(url).get().build()
+                var ok = false
                 Net.insecureClient.newCall(req).execute().use { res ->
                     if (!res.isSuccessful) return@use
                     val body = res.body ?: return@use
@@ -108,13 +138,23 @@ object AudioCache {
                     }
                     if (part.length() > 0) {
                         if (f.exists()) f.delete()
-                        if (part.renameTo(f)) f.setLastModified(System.currentTimeMillis()) else part.delete()
+                        if (part.renameTo(f)) {
+                            f.setLastModified(System.currentTimeMillis())
+                            ok = true
+                        } else {
+                            part.delete()
+                        }
                     } else {
                         part.delete()
                     }
                 }
-                prune()
-                revision++
+                if (ok) {
+                    main.post {
+                        cachedFiles[track.id] = f
+                        prune()
+                        revision++
+                    }
+                }
             } catch (_: Exception) {
                 // 缓存失败不影响在线播放
             } finally {
@@ -130,6 +170,7 @@ object AudioCache {
         if (files.size <= MAX_TRACKS) return
         files.sortBy { it.lastModified() }
         files.take(files.size - MAX_TRACKS).forEach { runCatching { it.delete() } }
+        cachedFiles.entries.retainAll { it.value.exists() }
     }
 
     /** (已缓存首数, 占用字节) */
@@ -149,6 +190,7 @@ object AudioCache {
             freed += f.length().coerceAtLeast(0L)
             runCatching { f.delete() }
         }
+        cachedFiles.clear()
         revision++
         return freed
     }

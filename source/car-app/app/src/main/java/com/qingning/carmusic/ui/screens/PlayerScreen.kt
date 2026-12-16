@@ -69,7 +69,6 @@ import com.qingning.carmusic.ui.components.modeSwap
 import com.qingning.carmusic.ui.components.playSwap
 import com.qingning.carmusic.ui.components.pressScale
 import com.qingning.carmusic.ui.components.trackSwap
-import com.qingning.carmusic.ui.theme.Dim
 import com.qingning.carmusic.ui.theme.FnColor
 import com.qingning.carmusic.ui.theme.FnMotion
 import com.qingning.carmusic.ui.theme.FnShape
@@ -124,7 +123,12 @@ fun PlayerScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(start = Dim.Gutter, end = Dim.Gutter, top = topPad, bottom = bottomPad)
+                        .padding(
+                            start = if (compact) 44.dp else 56.dp,
+                            end = if (compact) 44.dp else 56.dp,
+                            top = topPad,
+                            bottom = bottomPad,
+                        )
                 ) {
 
                     // 顶栏：左侧返回，中间一枚状态胶囊，右侧收藏/更多（信息面板）
@@ -294,7 +298,13 @@ fun PlayerScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
 
                                 Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
 
-                                SeekBar(vm, compact)
+                                // 进度条比左栏窄一圈，居中摆放，左右留出呼吸感
+                                Box(
+                                    Modifier.fillMaxWidth(if (compact) 0.86f else 0.84f),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    SeekBar(vm, compact)
+                                }
 
                                 Spacer(Modifier.height(seekToTransportGap))
 
@@ -304,7 +314,7 @@ fun PlayerScreen(vm: CarViewModel, seed: Color = Color(0xFF3A2430)) {
                                 Spacer(Modifier.height(bottomLift))
                             }
 
-                            Spacer(Modifier.width(if (compact) 24.dp else 44.dp))
+                            Spacer(Modifier.width(if (compact) 36.dp else 64.dp))
 
                             // ---------- 右：只放封面，不放任何可点元素 ----------
                             // 底边与左侧「时长」文字底部对齐：从行底往上让出 上移量 + 间距 + 传输行

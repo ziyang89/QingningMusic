@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qingning.carmusic.data.model.Track
-import com.qingning.carmusic.data.model.groupByArtist
 import com.qingning.carmusic.ui.CarViewModel
 import com.qingning.carmusic.ui.LibrarySort
 import com.qingning.carmusic.ui.components.AlbumArt
@@ -45,9 +44,9 @@ fun LibraryScreen(vm: CarViewModel) {
     val filter = vm.libraryFilter
     val sort = vm.librarySort
 
-    // 歌手分组 + 曲目数排序（只在曲库变化时重算，5112 首也只算一次）
+    // 歌手分组 + 曲目数排序（VM 缓存，按曲库引用只算一次；搜索页共用同一份）
     val artists = remember(tracks) {
-        tracks.groupByArtist().map { (name, list) -> name to list.size }
+        vm.artistGroups().map { (name, list) -> name to list.size }
     }
 
     val shownTracks = remember(tracks, vm.favorites, filter, sort) {

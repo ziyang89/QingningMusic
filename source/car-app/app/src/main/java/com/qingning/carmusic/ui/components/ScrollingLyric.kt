@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -86,8 +88,13 @@ fun ScrollingLyric(
         return
     }
 
+    // 进度每 300ms 写一次，但「当前行」几秒才变一次：用 derivedStateOf 把依赖收敛到行下标，
+    // 只有真的换行时才重组歌词；否则整块歌词 3.3 次/秒白重组一遍（左栏在播放页底下也照样跑）。
     // 还没播到第一句时把第一句当当前行，否则整块全是 0.22 的淡字，像加载失败
-    val idx = Lrc.indexAt(lyrics, positionMs()).coerceAtLeast(0)
+    val idxState = remember(lyrics, positionMs) {
+        derivedStateOf { Lrc.indexAt(lyrics, positionMs()).coerceAtLeast(0) }
+    }
+    val idx = idxState.value
     // 窗口按「行」算，支持 3.5 行这种小数：让当前行落在窗口正中间，上下各露一部分
     val half = (viewportLines - 1f) / 2f
     val maxStart = (lyrics.size - viewportLines).coerceAtLeast(0f)

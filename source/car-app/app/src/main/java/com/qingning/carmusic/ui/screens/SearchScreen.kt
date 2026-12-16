@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qingning.carmusic.data.model.Track
-import com.qingning.carmusic.data.model.groupByArtist
 import com.qingning.carmusic.ui.CarViewModel
 import com.qingning.carmusic.ui.components.AlbumArt
 import com.qingning.carmusic.ui.components.FavoriteIcon
@@ -65,7 +64,7 @@ fun SearchScreen(vm: CarViewModel) {
         }.take(300)
     }
     val artists = remember(vm.tracks) {
-        vm.tracks.groupByArtist().take(12)
+        vm.artistGroups().take(12)
     }
 
     // 进入搜索页就自动聚焦 + 唤起软键盘（点顶栏搜索框 → 直接能输入，不用再点一次输入框）。

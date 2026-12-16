@@ -78,12 +78,14 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
-    /** 用户从最近任务划掉：没在播就自尽，避免常驻后台 */
+    /**
+     * 用户从最近任务划掉。
+     * 规范要求「后台 30 分钟以上不应被杀进程」：队列还在（哪怕暂停着）就保留服务驻留，
+     * 下次打开直接接回同一条队列；只有队列空（没播过/播完了）才自尽。
+     */
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = session?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
-            stopSelf()
-        }
+        if (player == null || player.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {

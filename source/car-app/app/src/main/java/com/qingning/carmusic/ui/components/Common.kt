@@ -59,6 +59,17 @@ private val Palettes = listOf(
     Triple(Color(0xFF1E2118), Color(0xFF3F4A2A), Color(0xFFD7E39A)),
 )
 
+/** 8 组占位渐变，启动时各建一次；列表滚动时不重复 new Brush */
+private val PaletteBrushes = Palettes.map { p ->
+    Brush.linearGradient(listOf(p.second, p.first, p.first))
+}
+
+/** chip 的渐变也预先建好（品牌/薄荷两套） */
+private val MintChipBg = Brush.verticalGradient(
+    listOf(FnColor.Mint.copy(alpha = 0.20f), FnColor.Mint.copy(alpha = 0.12f)),
+)
+private val BrandChipBg = Brush.verticalGradient(listOf(FnColor.Brand, FnColor.BrandDeep))
+
 /** 封面：程序化渐变 + 半透明圆占位，接入真实封面后替换 Canvas 分支即可 */
 @Composable
 fun AlbumArt(
@@ -73,7 +84,7 @@ fun AlbumArt(
         Box(
             Modifier
                 .matchParentSize()
-                .background(Brush.linearGradient(listOf(p.second, p.first, p.first))),
+                .background(PaletteBrushes[index]),
         )
         Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension
@@ -126,10 +137,8 @@ fun FnChip(
     // 中性 chip 走柔光玻璃，不再铺实心深灰块
     val bg = when (tone) {
         ChipTone.Neutral -> Glass.FillSoft
-        ChipTone.Mint -> Brush.verticalGradient(
-            listOf(FnColor.Mint.copy(alpha = 0.20f), FnColor.Mint.copy(alpha = 0.12f)),
-        )
-        ChipTone.Brand -> Brush.verticalGradient(listOf(FnColor.Brand, FnColor.BrandDeep))
+        ChipTone.Mint -> MintChipBg
+        ChipTone.Brand -> BrandChipBg
     }
     val fg = when (tone) {
         ChipTone.Neutral -> FnColor.Fg2
@@ -219,7 +228,9 @@ fun formatTime(ms: Long): String {
     val h = total / 3600
     val m = (total % 3600) / 60
     val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+    // 手写补零：进度条每 300ms 调一次，String.format 每次都要建 Formatter，太浪费
+    val ss = if (s < 10) "0$s" else "$s"
+    return if (h > 0) "$h:${if (m < 10) "0$m" else "$m"}:$ss" else "$m:$ss"
 }
 
 /** 字节 → 可读容量。设置页缓存占用、播放页文件大小、清缓存 Toast 共用同一份口径 */

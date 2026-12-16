@@ -52,14 +52,33 @@ object OnlineAssets {
     /** 本机已落盘的补全封面：曲目 id → file:// 地址（SnapshotStateMap，写入后界面自动重算） */
     private val covers = mutableStateMapOf<String, String>()
 
+    /**
+     * 已落盘封面的内存索引：文件名（不含 .jpg）→ file:// 地址。
+     * 之前 coverUrl / mediaArtworkUri 每次取封面都要 File.exists()+length() 查磁盘，
+     * 列表滚动、装 4000 首队列时反复 stat；启动时扫一次目录，之后命中直接给地址、未命中不碰磁盘。
+     */
+    private val coverFiles = ConcurrentHashMap<String, String>()
+
     private val coverRequested = ConcurrentHashMap.newKeySet<String>()
     /** 本次会话确认过「公开接口也没有」的曲目，避免反复请求 */
     private val coverMissed = ConcurrentHashMap.newKeySet<String>()
     private val lyricMissed = ConcurrentHashMap.newKeySet<String>()
     private val lyricRequested = ConcurrentHashMap.newKeySet<String>()
 
+    /** 封面补全并发上限：列表滚动时一次可能冒出十几个缺封面曲目，限流别把网络和 CPU 打满 */
+    private val coverGate = java.util.concurrent.Semaphore(3)
+
     fun init(context: Context) {
         appContext = context.applicationContext
+        scanCoverFiles()
+    }
+
+    private fun scanCoverFiles() {
+        val ctx = appContext ?: return
+        val d = File(ctx.filesDir, "cover_cache")
+        d.listFiles { f -> f.isFile && f.name.endsWith(".jpg") }?.forEach { f ->
+            coverFiles[f.name.removeSuffix(".jpg")] = Uri.fromFile(f).toString()
+        }
     }
 
     // ---------------- 缓存统计 / 清理（设置页） ----------------
@@ -90,12 +109,14 @@ object OnlineAssets {
                 runCatching { f.delete() }
             }
         }
+        coverFiles.clear()
         return freed
     }
 
-    /** 清内存索引（主线程）：已落盘封面地址与「本会话没找到」的记录一起作废，之后按需重拉 */
+    /** 清内存索引：已落盘封面地址与「本会话没找到」的记录一起作废，之后按需重拉 */
     fun forgetIndex() {
         covers.clear()
+        coverFiles.clear()
         coverMissed.clear()
         lyricMissed.clear()
     }
@@ -255,28 +276,24 @@ object OnlineAssets {
     /** 非 Compose 场景（如 MediaSession 封面）取封面，不触发请求 */
     fun peekCover(track: Track): String? = track.coverUri?.takeIf { it.isNotBlank() } ?: covers[track.id]
 
+    /** 本机已落盘封面的地址（先查内存索引）；没有返回 null，不碰磁盘 */
+    private fun cachedCoverUri(id: String): String? =
+        covers[id] ?: coverFiles[safeName(id)]
+
     /**
      * 给系统媒体通知 / 车机仪表用的封面地址：优先本机已落盘的封面（file:// 谁都能读），
      * NAS 远程地址只作兜底（系统取图不带鉴权 Cookie，也不信任自签证书）。
      */
     fun mediaArtworkUri(track: Track): String? {
         if (track.id.isNotBlank()) {
-            val f = coverFile(track.id)
-            if (f != null && f.exists() && f.length() > 0) return Uri.fromFile(f).toString()
-            covers[track.id]?.let { return it }
+            cachedCoverUri(track.id)?.let { if (it.startsWith("file://")) return it }
         }
         return peekCover(track)?.let { if (it.startsWith("file://")) it else null }
     }
 
     private fun localCover(track: Track): String? {
         if (track.id.isBlank()) return null
-        covers[track.id]?.let { return it }
-        val f = coverFile(track.id)
-        if (f != null && f.exists() && f.length() > 0) {
-            val u = Uri.fromFile(f).toString()
-            covers[track.id] = u
-            return u
-        }
+        cachedCoverUri(track.id)?.let { return it }
         ensureCover(track)
         return null
     }
@@ -287,6 +304,8 @@ object OnlineAssets {
         if (track.id in coverMissed || !coverRequested.add(track.id)) return
         scope.launch {
             try {
+                coverGate.acquire()
+                try {
                 val pic = findCoverUrl(track)
                 if (pic != null) {
                     val bytes = downloadBytes(pic)
@@ -297,7 +316,10 @@ object OnlineAssets {
                         if (f.exists()) f.delete()
                         if (part.renameTo(f)) {
                             val uri = Uri.fromFile(f).toString()
-                            main.post { covers[track.id] = uri }
+                            main.post {
+                                covers[track.id] = uri
+                                coverFiles[safeName(track.id)] = uri
+                            }
                             Log.i(TAG, "cover online ok: ${track.title} (${bytes.size}B)")
                             return@launch
                         }
@@ -306,6 +328,9 @@ object OnlineAssets {
                 }
                 coverMissed.add(track.id)
                 Log.i(TAG, "cover online miss: ${track.title} / ${track.artist}")
+                } finally {
+                    coverGate.release()
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "cover online failed: ${track.title}: ${e.message}")
             } finally {

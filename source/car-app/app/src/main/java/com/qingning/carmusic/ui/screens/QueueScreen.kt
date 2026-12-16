@@ -97,7 +97,7 @@ fun QueueScreen(vm: CarViewModel, visible: Boolean = true) {
                 Spacer(Modifier.height(14.dp))
 
                 LazyColumn(Modifier.weight(1f)) {
-                    itemsIndexed(vm.queue) { i, track ->
+                    itemsIndexed(vm.queue, key = { _, t -> t.id }) { i, track ->
                         val isCurrent = track.id == vm.current.id
                         Row(
                             Modifier

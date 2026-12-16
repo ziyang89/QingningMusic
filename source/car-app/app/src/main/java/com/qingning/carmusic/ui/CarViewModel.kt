@@ -17,6 +17,7 @@ import com.qingning.carmusic.data.OnlineAssets
 import com.qingning.carmusic.data.PlayLog
 import com.qingning.carmusic.data.Recommender
 import com.qingning.carmusic.data.model.LinkState
+import com.qingning.carmusic.data.model.groupByArtist
 import com.qingning.carmusic.data.model.Track
 import com.qingning.carmusic.playback.PlayMode
 import com.qingning.carmusic.playback.PlaybackBridge
@@ -154,7 +155,11 @@ class CarViewModel : ViewModel() {
     var lyrics by mutableStateOf<List<LyricLine>>(emptyList())
         private set
 
-    private val lyricCache = HashMap<String, List<LyricLine>>()
+    /** 歌词内存缓存：最多留 24 首（LRU），听久了不会无限涨内存 */
+    private val lyricCache = object : LinkedHashMap<String, List<LyricLine>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<LyricLine>>?) =
+            size > 24
+    }
 
     /** 音乐库左侧分类：all / fav / artist:<名字> */
     var libraryFilter by mutableStateOf("all")
@@ -256,6 +261,14 @@ class CarViewModel : ViewModel() {
 
     /** 进度落盘的节流时间（每 5 秒一次，够进程被杀时接着播） */
     private var lastPersistAt = 0L
+
+    /** App 是否在前台：后台时把进度轮询从 300ms 降到 1.5s，回前台立刻恢复 */
+    @Volatile
+    private var appInForeground = true
+
+    fun setAppForeground(on: Boolean) {
+        appInForeground = on
+    }
 
     // ---- 设置页「清除缓存」----
 
@@ -532,7 +545,7 @@ class CarViewModel : ViewModel() {
         if (!PlaybackBridge.ready) return false
         val ids = PlaybackBridge.mediaIds
         if (ids.isEmpty()) return false
-        val byId = tracks.associateBy { it.id }
+        val byId = tracksById()
         val rebuilt = ArrayList<Track>(ids.size)
         for (id in ids) rebuilt += byId[id] ?: return false // 曲库变了对不上：交给下面重新建队列
         queue = rebuilt
@@ -548,6 +561,26 @@ class CarViewModel : ViewModel() {
         if (readSessionRec() && sameTrackSet(rebuilt, recommended)) recommended = rebuilt
         Log.i("FnCar", "adopt player queue: ${rebuilt.size} 首 · index=$index · pos=$positionMs · playing=$playing")
         return true
+    }
+
+    /** 歌手分组按曲库引用缓存：音乐库左栏与搜索页「按歌手浏览」共用，切页不重复分组几千首 */
+    private var artistGroupsCache: Pair<List<Track>, List<Pair<String, List<Track>>>>? = null
+    fun artistGroups(): List<Pair<String, List<Track>>> {
+        val cached = artistGroupsCache
+        if (cached != null && cached.first === tracks) return cached.second
+        val groups = tracks.groupByArtist()
+        artistGroupsCache = tracks to groups
+        return groups
+    }
+
+    /** tracks 的 id→Track 索引按曲库引用缓存：接回队列 / 快照时不用重复 associateBy 几千首 */
+    private var byIdCache: Pair<List<Track>, Map<String, Track>>? = null
+    private fun tracksById(): Map<String, Track> {
+        val cached = byIdCache
+        if (cached != null && cached.first === tracks) return cached.second
+        val map = tracks.associateBy { it.id }
+        byIdCache = tracks to map
+        return map
     }
 
     /** 冷启动（进程整个被杀）：按上次落盘的曲目 id + 位置恢复，而不是随机换一首 */
@@ -631,8 +664,17 @@ class CarViewModel : ViewModel() {
                     PlaybackBridge.isPlaying,
                     PlaybackBridge.mediaIndex,
                 )
-                // 暂停时没必要 300ms 拉一次（省跨进程调用与 CPU）；播放中保持 300ms 让进度条跟手
-                delay(if (playing) 300L else 700L)
+                if (appInForeground) {
+                    // 暂停时没必要 300ms 拉一次（省跨进程调用与 CPU）；播放中保持 300ms 让进度条跟手
+                    delay(if (playing) 300L else 700L)
+                } else {
+                    // 后台 / 息屏：降到 1.5s 一次；分小步睡，回到前台 250ms 内就恢复高频
+                    var waited = 0L
+                    while (!appInForeground && waited < 1_500L) {
+                        delay(250L)
+                        waited += 250L
+                    }
+                }
             }
         }
     }
@@ -779,17 +821,20 @@ class CarViewModel : ViewModel() {
         }
         lyrics = emptyList()
         viewModelScope.launch {
-            var lines = Lrc.parse(OnlineAssets.cachedLyric(id), track.title)
-            if (lines.isEmpty() && LibraryRepository.hasSession) {
-                val nas = runCatching { LibraryRepository.loadLyric(id) }.getOrNull()
-                lines = Lrc.parse(nas, track.title)
-                if (lines.isNotEmpty() && nas != null) OnlineAssets.saveLyric(id, nas)
+            // 读文件、解析 LRC、网络请求全部放 IO 线程，别在主线程切歌时啃文件
+            val lines = withContext(Dispatchers.IO) {
+                var l = Lrc.parse(OnlineAssets.cachedLyric(id), track.title)
+                if (l.isEmpty() && LibraryRepository.hasSession) {
+                    val nas = runCatching { LibraryRepository.loadLyric(id) }.getOrNull()
+                    l = Lrc.parse(nas, track.title)
+                    if (l.isNotEmpty() && nas != null) OnlineAssets.saveLyric(id, nas)
+                }
+                if (l.isEmpty()) {
+                    val online = OnlineAssets.fetchLyric(track)
+                    l = Lrc.parse(online, track.title)
+                }
+                l
             }
-            if (lines.isEmpty()) {
-                val online = OnlineAssets.fetchLyric(track)
-                lines = Lrc.parse(online, track.title)
-            }
-            Log.i("FnOnline", "lyric source=${if (lines.isEmpty()) "none" else "local/nas/online"} lines=${lines.size} ${track.title}")
             lyricCache[id] = lines
             if (current.id == id) lyrics = lines
         }
@@ -845,6 +890,8 @@ class CarViewModel : ViewModel() {
                     "FnCar",
                     "snapshot restore: ${tracks.size} 首 · queue=${queue.size} · ${System.currentTimeMillis() - t0}ms",
                 )
+                // 已经首屏可用了，后台静默刷新等启动动画过去再跑，不和首屏渲染抢资源
+                delay(1_500L)
                 refreshLibrary()
             }
             return
@@ -1033,6 +1080,9 @@ class CarViewModel : ViewModel() {
         lyrics = emptyList()
         recommended = emptyList()
         serverHistory = emptyList()
+        byIdCache = null
+        artistGroupsCache = null
+        lyricCache.clear()
         libraryLoaded = false
         sessionRestored = false
         restoreStarted = false

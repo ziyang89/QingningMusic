@@ -40,6 +40,18 @@ object PlaybackBridge {
     /** 当前已装进播放器的队列签名（曲目顺序 + 走转码集合） */
     private var queueSignature: Int? = null
 
+    /**
+     * 上次 setQueue 的快速路径缓存：队列引用、转码集合、缓存计数一致时直接返回 false，
+     * 不用每次切歌都把几千首重新拼一遍签名（原实现每按一次下一首就 joinToString + 逐首 stat 本地缓存）。
+     */
+    private var lastQueueRef: List<Track>? = null
+    private var lastForceHls: Set<String>? = null
+    private var lastCacheRev = -1
+    private var lastSig: Int? = null
+
+    /** 上次装进播放器的曲目 id 顺序：接回队列时不用逐个跨进程 getMediaItemAt（4000 次 binder 调用） */
+    private var lastQueueIds: List<String>? = null
+
     var ready by mutableStateOf(false)
         private set
 
@@ -115,10 +127,21 @@ object PlaybackBridge {
         val ctx = appContext ?: return false
         if (tracks.isEmpty()) return false
 
+        val cacheRev = AudioCache.revision
+        // 队列还是同一份、转码集合与缓存状态都没变、播放器项数也对得上：不用重算签名，直接返回
+        if (!force && tracks === lastQueueRef && forceHlsIds == lastForceHls &&
+            cacheRev == lastCacheRev && lastSig != null && ctl.mediaItemCount == tracks.size
+        ) {
+            return false
+        }
         // 签名带上「哪些曲目已有本地缓存」：自动缓存下载完成后下一次装队列会切到本地文件
         val sig = tracks.joinToString("|") { t ->
             t.id + (if (!useHls(t, forceHlsIds) && AudioCache.cachedUri(t) != null) "+" else "")
         }.hashCode() * 31 + forceHlsIds.hashCode()
+        lastQueueRef = tracks
+        lastForceHls = forceHlsIds
+        lastCacheRev = cacheRev
+        lastSig = sig
         if (!force && ctl.mediaItemCount == tracks.size && queueSignature == sig) return false
 
         val fallback = "android.resource://${ctx.packageName}/raw/$DEMO_AUDIO"
@@ -153,6 +176,7 @@ object PlaybackBridge {
         )
         ctl.prepare()
         queueSignature = sig
+        lastQueueIds = tracks.map { it.id }
         return true
     }
 
@@ -172,9 +196,13 @@ object PlaybackBridge {
      * 而不是重新洗牌再 playIndex(0)（那看起来就是「切回前台自己换了首歌」）。
      */
     val mediaIds: List<String>
-        get() = controller?.let { c ->
-            (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
-        } ?: emptyList()
+        get() {
+            val c = controller ?: return emptyList()
+            val cached = lastQueueIds
+            // 播放器里的项数仍与缓存一致：直接复用上次装的 id 顺序，省掉几千次跨进程调用
+            if (cached != null && c.mediaItemCount == cached.size) return cached
+            return (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
+        }
 
     fun toggle() {
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
