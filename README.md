@@ -13,8 +13,8 @@
 
 | 版本 | 适用设备 | 安装包 |
 | --- | --- | --- |
-| **车机版** | 安卓车机 / 平板（横屏，建议 1280×720+） | [`FnMusicCar-0.9.27.apk`](car/FnMusicCar-0.9.27.apk) |
-| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p） | [`FnMusicTV-1.7.0.apk`](tv/FnMusicTV-1.7.0.apk) |
+| **车机版** | 安卓车机 / 平板（横屏，建议 1280×720+） | [`QingNingMusic-Car-0.9.27.apk`](car/QingNingMusic-Car-0.9.27.apk) |
+| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p） | [`QingNingMusic-TV-1.7.0.apk`](tv/QingNingMusic-TV-1.7.0.apk) |
 
 在 [Releases](https://github.com/ziyang89/QingningMusic/releases) 页面可下载历史版本。
 
