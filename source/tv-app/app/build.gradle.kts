@@ -19,11 +19,25 @@ android {
         resourceConfigurations += listOf("zh", "en")
     }
 
+    // 小米电视等旧 MIUI TV 固件只认 v1（JAR）签名，v2-only 的包会被判「检测安装包异常」拒绝安装，
+    // 因此 release 签名显式开启 v1 + v2（minSdk 24 默认只开 v2）。
+    signingConfigs {
+        create("release") {
+            storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             // TV 盒子用 release 包：debuggable=false 安装时系统会做 dex2oat AOT 编译，冷启动与帧率明显好于 debug 包
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
