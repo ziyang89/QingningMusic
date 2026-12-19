@@ -15,7 +15,8 @@
 | 版本 | 适用设备 | 安装包 |
 | --- | --- | --- |
 | **车机版** | 安卓车机 / 平板（横屏，建议 1280×720+） | [`QingNingMusic-Car-0.9.28.apk`](car/QingNingMusic-Car-0.9.28.apk) |
-| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p） | [`QingNingMusic-TV-1.7.1.apk`](tv/QingNingMusic-TV-1.7.1.apk) |
+| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p，Android 7.0+） | [`QingNingMusic-TV-1.7.1.apk`](tv/QingNingMusic-TV-1.7.1.apk) |
+| **TV 兼容版** | 老款安卓电视（Android 5.0–6.0，如小米电视 4X） | [`QingNingMusic-TV-1.7.2-legacy.apk`](tv/QingNingMusic-TV-1.7.2-legacy.apk) |
 | **平板 HD 版** | 安卓平板（横屏大屏，如 2560×1600） | [`QingNingMusic-HD-1.0.1.apk`](pad/QingNingMusic-HD-1.0.1.apk) |
 
 在 [Releases](https://github.com/ziyang89/QingningMusic/releases) 页面可下载历史版本。
@@ -88,7 +89,7 @@
 | --- | --- |
 | ![搜索](tv/screenshots/v170-search.png) | ![设置](tv/screenshots/v170-settings.png) |
 
-源码见 [`source/tv-app`](source/tv-app)。
+源码见 [`source/tv-app`](source/tv-app)；老电视兼容版（minSdk 21）源码见 [`source/tv-app-legacy`](source/tv-app-legacy)，与主版本同包名同签名，可直接覆盖安装。
 
 ---
 
@@ -142,6 +143,7 @@
 
 - 车机版：[`source/car-app`](source/car-app)
 - TV 版：[`source/tv-app`](source/tv-app)
+- TV 兼容版：[`source/tv-app-legacy`](source/tv-app-legacy)
 - 平板 HD 版：[`source/pad-app`](source/pad-app)
 
 用 Android Studio 打开对应目录即可编译。需自备 Android SDK，并新建 `local.properties` 指向 SDK 路径。
@@ -164,6 +166,7 @@
 - **1.0.0**：平板 HD 版首发 —— 沉浸歌词页（CD 转盘封面）、点歌词或封面进入、外文歌译文完整显示、播放页与歌词页缩放过渡
 
 **TV 版**
+- **1.7.2-legacy**：兼容版（minSdk 21，Android 5.0–6.0 老电视可装，如小米电视 4X 的 Android 6.0.1）；功能同 1.7.1，同包名同签名可覆盖安装
 - **1.7.1**：改用正式发布签名（v1 + v2 双签），兼容只认 v1 签名的旧版小米电视固件；功能同 1.7.0
 - **1.7.0**：返回键分层（非首页先回首页）、首页推荐自动轮播、设置页文案精简、移除音效
 - **1.6.x**：播放页控件隐藏变歌词页、歌词译文完整显示、队列页抖动修复、搜索页精简
