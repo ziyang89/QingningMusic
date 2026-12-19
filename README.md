@@ -1,5 +1,7 @@
 # 青柠音乐 · QingNing Music
 
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
 一款连接你的**飞牛 NAS** 的本地音乐播放器，把整曲库搬上大屏。同一套曲库、同一套推荐与歌词，提供**车机版**、**TV 版**与**平板 HD 版**三个独立应用，各自针对屏幕与操作方式深度适配。
 
 - **车机版**：横屏大按钮、方向盘按键、驾驶模式，行驶中也能盲操
