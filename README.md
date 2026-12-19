@@ -1,6 +1,12 @@
 # 青柠音乐 · QingNing Music
 
+[![GitHub Release](https://img.shields.io/github/v/release/ziyang89/QingningMusic?label=release)](https://github.com/ziyang89/QingningMusic/releases)
+[![Downloads](https://img.shields.io/github/downloads/ziyang89/QingningMusic/total)](https://github.com/ziyang89/QingningMusic/releases)
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
+[![Platform](https://img.shields.io/badge/Platform-Android%205.0%2B%20%7C%20TV%20%7C%20Car%20%7C%20Tablet-3DDC84?logo=android&logoColor=white)](https://github.com/ziyang89/QingningMusic/releases)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-1.7-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![GitHub stars](https://img.shields.io/github/stars/ziyang89/QingningMusic?style=social)](https://github.com/ziyang89/QingningMusic)
 
 一款连接你的**飞牛 NAS** 的本地音乐播放器，把整曲库搬上大屏。同一套曲库、同一套推荐与歌词，提供**车机版**、**TV 版**（含老电视兼容版）与**平板 HD 版**三类独立应用，各自针对屏幕与操作方式深度适配。
 
