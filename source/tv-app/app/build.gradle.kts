@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// 正式发布签名：读取工程根目录 signing.properties（本地文件，不入库）；
+// 文件缺失时回退到 debug 签名，保证开源仓库 clone 后无需私钥也能编译调试。
+val releaseSignFile = rootProject.file("signing.properties")
+val releaseSignProps = Properties().apply {
+    if (releaseSignFile.exists()) releaseSignFile.inputStream().use { load(it) }
 }
 
 android {
@@ -13,20 +22,21 @@ android {
         applicationId = "com.qingning.tvmusic"
         minSdk = 24
         targetSdk = 35
-        versionCode = 35
-        versionName = "1.7.0"
+        versionCode = 36
+        versionName = "1.7.1"
         // TV 横屏，不做多语言；文案全部中文硬编码在 Compose 里
         resourceConfigurations += listOf("zh", "en")
     }
 
-    // 小米电视等旧 MIUI TV 固件只认 v1（JAR）签名，v2-only 的包会被判「检测安装包异常」拒绝安装，
-    // 因此 release 签名显式开启 v1 + v2（minSdk 24 默认只开 v2）。
+    // 正式发布签名，v1 + v2 双签：旧版小米电视等只认 v1 的固件也能装
     signingConfigs {
         create("release") {
-            storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            if (releaseSignFile.exists()) {
+                storeFile = file(releaseSignProps.getProperty("storeFile"))
+                storePassword = releaseSignProps.getProperty("storePassword")
+                keyAlias = releaseSignProps.getProperty("keyAlias")
+                keyPassword = releaseSignProps.getProperty("keyPassword")
+            }
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = false
@@ -37,7 +47,7 @@ android {
         release {
             isMinifyEnabled = false
             // TV 盒子用 release 包：debuggable=false 安装时系统会做 dex2oat AOT 编译，冷启动与帧率明显好于 debug 包
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (releaseSignFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

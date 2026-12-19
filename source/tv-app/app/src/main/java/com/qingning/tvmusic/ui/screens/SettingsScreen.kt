@@ -139,7 +139,7 @@ fun SettingsScreen(vm: TvViewModel, refocusTick: Int = 0) {
                 SettingRow(
                     icon = Icons.Rounded.Info,
                     title = "关于青柠音乐 TV",
-                    subtitle = "版本 1.7.0",
+                    subtitle = "版本 1.7.1",
                     value = "",
                     valueTint = FnColor.Fg3,
                     onClick = {},

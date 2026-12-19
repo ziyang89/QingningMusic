@@ -11,3 +11,8 @@ local.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# 发布签名私钥与口令（本地文件，禁止入库）
+signing.properties
+*.jks
+*.keystore

@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// 正式发布签名：读取工程根目录 signing.properties（本地文件，不入库）；
+// 文件缺失时回退到 debug 签名，保证开源仓库 clone 后无需私钥也能编译调试。
+val releaseSignFile = rootProject.file("signing.properties")
+val releaseSignProps = Properties().apply {
+    if (releaseSignFile.exists()) releaseSignFile.inputStream().use { load(it) }
 }
 
 android {
@@ -13,17 +22,32 @@ android {
         applicationId = "com.qingning.hdmusic"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         // 平板横屏，不做多语言；文案全部中文硬编码在 Compose 里
         resourceConfigurations += listOf("zh", "en")
+    }
+
+    // 正式发布签名，v1 + v2 双签：旧版小米电视等只认 v1 的固件也能装
+    signingConfigs {
+        create("release") {
+            if (releaseSignFile.exists()) {
+                storeFile = file(releaseSignProps.getProperty("storeFile"))
+                storePassword = releaseSignProps.getProperty("storePassword")
+                keyAlias = releaseSignProps.getProperty("keyAlias")
+                keyPassword = releaseSignProps.getProperty("keyPassword")
+            }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = false
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             // 平板用 release 包：debuggable=false 安装时系统会做 dex2oat AOT 编译，冷启动与帧率更好
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseSignFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
