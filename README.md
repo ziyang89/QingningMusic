@@ -1,6 +1,6 @@
 # 青柠音乐 · QingNing Music
 
-[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
 
 一款连接你的**飞牛 NAS** 的本地音乐播放器，把整曲库搬上大屏。同一套曲库、同一套推荐与歌词，提供**车机版**、**TV 版**与**平板 HD 版**三个独立应用，各自针对屏幕与操作方式深度适配。
 
@@ -141,7 +141,7 @@
 
 ## 源码与开源
 
-四个版本源码均已开源，许可协议为 **CC BY-NC-SA 4.0**（知识共享 署名-非商业性使用-相同方式共享 4.0 国际）：
+四个版本源码均已开源，许可协议为 **CC BY-SA 4.0**（知识共享 署名-相同方式共享 4.0 国际，允许商业使用）：
 
 - 车机版：[`source/car-app`](source/car-app)
 - TV 版：[`source/tv-app`](source/tv-app)
@@ -150,13 +150,13 @@
 
 用 Android Studio 打开对应目录即可编译。需自备 Android SDK，并新建 `local.properties` 指向 SDK 路径。
 
-**许可要点（CC BY-NC-SA 4.0）** · Copyright (c) 2026 ziyang89（青柠音乐）：
+**许可要点（CC BY-SA 4.0）** · Copyright (c) 2026 ziyang89（青柠音乐）：
 
 - **署名（BY）**：使用时必须显著标注原作者「青柠音乐 / ziyang89」并保留版权声明；任何改版、二开、二次分发或衍生作品，必须在其分发物中注明「基于青柠音乐（作者 ziyang89）修改」或同等含义的署名说明，不得删除或掩盖原作者署名
-- **非商业性使用（NC）**：不得将本软件及其衍生作品用于商业目的，商业使用需事先取得作者授权
-- **相同方式共享（SA）**：基于本软件修改、改编或再创作的作品，必须以相同的 CC BY-NC-SA 4.0 协议发布
+- **允许商业使用**：可将本软件及其衍生作品用于商业目的
+- **相同方式共享（SA）**：基于本软件修改、改编或再创作的作品，必须以相同的 CC BY-SA 4.0 协议发布
 
-完整条款见 [LICENSE](LICENSE) 或 [知识共享官方文本](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans)。
+完整条款见 [LICENSE](LICENSE) 或 [知识共享官方文本](https://creativecommons.org/licenses/by-sa/4.0/legalcode.zh-hans)。
 
 ---
 
