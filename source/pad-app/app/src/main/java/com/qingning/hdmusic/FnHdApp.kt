@@ -10,6 +10,7 @@ import com.qingning.hdmusic.data.LibraryRepository
 import com.qingning.hdmusic.data.Net
 import com.qingning.hdmusic.data.OnlineAssets
 import com.qingning.hdmusic.playback.SoundEffects
+import com.qingning.hdmusic.update.AppUpdater
 
 class FnHdApp : Application() {
     override fun onCreate() {
@@ -17,6 +18,8 @@ class FnHdApp : Application() {
         LibraryRepository.init(this)
         AudioCache.init(this)
         OnlineAssets.init(this)
+        // 启动静默检查一次更新（24h 节流、失败无感），结果进设置页「应用更新」行
+        AppUpdater.autoCheck(this)
         SoundEffects.init(this)
         // 封面走同一个自签容忍的 client，否则 NAS 的 https 封面会全部加载失败。
         // 内存：封面没有透明通道，RGB_565 比默认 ARGB_8888 少占一半位图内存；

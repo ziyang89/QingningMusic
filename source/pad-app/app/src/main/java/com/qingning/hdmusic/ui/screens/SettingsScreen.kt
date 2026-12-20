@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -36,6 +37,7 @@ import com.qingning.hdmusic.ui.components.GlassPanel
 import com.qingning.hdmusic.ui.components.SectionHeader
 import com.qingning.hdmusic.ui.components.formatBytes
 import com.qingning.hdmusic.ui.theme.FnColor
+import com.qingning.hdmusic.update.AppUpdater
 
 @Composable
 fun SettingsScreen(vm: HdViewModel) {
@@ -123,6 +125,47 @@ fun SettingsScreen(vm: HdViewModel) {
                     fontSize = 15.sp,
                     tone = if (vm.scanning) ChipTone.Neutral else ChipTone.Mint,
                     onClick = { vm.rescanLibrary() },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SectionHeader("更新")
+        Spacer(Modifier.height(12.dp))
+
+        SettingsCard {
+            val st = AppUpdater.state
+            val curVer = remember { AppUpdater.currentVersionName(ctx) }
+            val info: Triple<String, String, ChipTone> = when (st.phase) {
+                AppUpdater.Phase.IDLE -> Triple("当前版本 $curVer · 点击检查更新", "检查", ChipTone.Neutral)
+                AppUpdater.Phase.CHECKING -> Triple("正在检查更新…", "…", ChipTone.Neutral)
+                AppUpdater.Phase.UP_TO_DATE -> Triple("当前版本 $curVer · 已是最新版本", "已是最新", ChipTone.Neutral)
+                AppUpdater.Phase.AVAILABLE -> Triple("发现新版本 ${st.latestVersion}", "下载", ChipTone.Mint)
+                AppUpdater.Phase.DOWNLOADING -> Triple("正在下载 ${st.latestVersion} · ${st.progress}%", "${st.progress}%", ChipTone.Mint)
+                AppUpdater.Phase.READY -> Triple(
+                    if (st.message.isNotEmpty()) st.message else "新版本 ${st.latestVersion} 已下载，点击安装",
+                    "安装", ChipTone.Mint,
+                )
+                AppUpdater.Phase.ERROR -> Triple("更新失败：${st.message}", "重试", ChipTone.Brand)
+            }
+            SettingsRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = "应用更新",
+                subtitle = info.first,
+            ) {
+                FnChip(
+                    info.second,
+                    tone = info.third,
+                    height = 42.dp,
+                    fontSize = 15.sp,
+                    onClick = {
+                        when (st.phase) {
+                            AppUpdater.Phase.AVAILABLE -> AppUpdater.download(ctx)
+                            AppUpdater.Phase.READY -> AppUpdater.install(ctx)
+                            AppUpdater.Phase.CHECKING, AppUpdater.Phase.DOWNLOADING -> {}
+                            else -> AppUpdater.check(ctx)
+                        }
+                    },
                 )
             }
         }

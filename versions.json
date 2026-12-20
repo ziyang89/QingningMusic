@@ -1,6 +1,6 @@
 {
   "tv": { "versionCode": 37, "versionName": "1.7.2", "asset": "QingNingMusic-TV-1.7.2.apk" },
-  "tvLegacy": { "versionCode": 37, "versionName": "1.7.1", "asset": "QingNingMusic-TV-1.7.1-legacy.apk" },
-  "car": { "versionCode": 44, "versionName": "0.9.28", "asset": "QingNingMusic-Car-0.9.28.apk" },
-  "hd": { "versionCode": 2, "versionName": "1.0.1", "asset": "QingNingMusic-HD-1.0.1.apk" }
+  "tvLegacy": { "versionCode": 38, "versionName": "1.7.2", "asset": "QingNingMusic-TV-1.7.2-legacy.apk" },
+  "car": { "versionCode": 45, "versionName": "0.9.29", "asset": "QingNingMusic-Car-0.9.29.apk" },
+  "hd": { "versionCode": 3, "versionName": "1.0.2", "asset": "QingNingMusic-HD-1.0.2.apk" }
 }

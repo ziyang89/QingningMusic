@@ -16,10 +16,10 @@
 
 | 版本 | 适用设备 | 安装包 |
 | --- | --- | --- |
-| **车机版** | 安卓车机 / 平板（横屏，Android 7.0+，建议 1280×720+） | [`QingNingMusic-Car-0.9.28.apk`](car/QingNingMusic-Car-0.9.28.apk) |
+| **车机版** | 安卓车机 / 平板（横屏，Android 7.0+，建议 1280×720+） | [`QingNingMusic-Car-0.9.29.apk`](car/QingNingMusic-Car-0.9.29.apk) |
 | **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p，Android 7.0+） | [`QingNingMusic-TV-1.7.2.apk`](tv/QingNingMusic-TV-1.7.2.apk) |
-| **TV 兼容版** | 老款安卓电视（Android 5.0–6.0，如小米电视 4X） | [`QingNingMusic-TV-1.7.1-legacy.apk`](tv/QingNingMusic-TV-1.7.1-legacy.apk) |
-| **平板 HD 版** | 安卓平板（Android 7.0+，横屏大屏，如 2560×1600） | [`QingNingMusic-HD-1.0.1.apk`](pad/QingNingMusic-HD-1.0.1.apk) |
+| **TV 兼容版** | 老款安卓电视（Android 5.0–6.0，如小米电视 4X） | [`QingNingMusic-TV-1.7.2-legacy.apk`](tv/QingNingMusic-TV-1.7.2-legacy.apk) |
+| **平板 HD 版** | 安卓平板（Android 7.0+，横屏大屏，如 2560×1600） | [`QingNingMusic-HD-1.0.2.apk`](pad/QingNingMusic-HD-1.0.2.apk) |
 
 全部安装包也同步发布在 [Releases](https://github.com/ziyang89/QingningMusic/releases) 页面的合集里。
 
@@ -91,7 +91,7 @@
 | --- | --- |
 | ![搜索](tv/screenshots/v170-search.png) | ![设置](tv/screenshots/v170-settings.png) |
 
-**老电视兼容版**：Android 5.0–6.0 的老款电视（如小米电视 4X 的 Android 6.0.1）请下载 `QingNingMusic-TV-1.7.1-legacy.apk` —— 与 TV 版同包名、同签名、同功能，最低系统降到 Android 5.0，可直接覆盖安装。
+**老电视兼容版**：Android 5.0–6.0 的老款电视（如小米电视 4X 的 Android 6.0.1）请下载 `QingNingMusic-TV-1.7.2-legacy.apk` —— 与 TV 版同包名、同签名、同功能，最低系统降到 Android 5.0，可直接覆盖安装。
 
 源码见 [`source/tv-app`](source/tv-app)；老电视兼容版（minSdk 21）源码见 [`source/tv-app-legacy`](source/tv-app-legacy)，与主版本同包名同签名，可直接覆盖安装。
 
@@ -144,6 +144,7 @@
 ## 版本记录
 
 **车机版**
+- **0.9.29**：新增应用内更新（设置 →「应用更新」：检查 GitHub 新版本、下载并拉起系统安装器；国内网络自动走镜像回退）
 - **0.9.28**：改用正式发布签名（v1 + v2 双签），功能同 0.9.27
 - **0.9.27**：全面优化内存与性能，切歌、滚动歌词更流畅，冷启动更快
 - **0.9.25**：驾驶模式封面放大，去掉中心孔
@@ -160,6 +161,7 @@
 - **0.9.11**：更名为青柠音乐
 
 **TV 版**
+- **1.7.2-legacy**：兼容版同步应用内更新（minSdk 21，Android 5.0–6.0 老电视），版本号 1.7.2，同包名同签名可覆盖安装
 - **1.7.2**：新增应用内更新（设置 →「应用更新」：检查 GitHub 新版本、下载并拉起系统安装器；国内网络自动走镜像回退）
 - **1.7.1-legacy**：兼容版（minSdk 21，Android 5.0–6.0 老电视可装，如小米电视 4X 的 Android 6.0.1）；版本号与 1.7.1 相同，功能一致，同包名同签名可覆盖安装
 - **1.7.1**：改用正式发布签名（v1 + v2 双签），兼容只认 v1 签名的旧版小米电视固件；功能同 1.7.0
@@ -167,6 +169,7 @@
 - **1.6.x**：播放页控件隐藏变歌词页、歌词译文完整显示、队列页抖动修复、搜索页精简
 
 **平板 HD 版**
+- **1.0.2**：新增应用内更新（设置 →「应用更新」：检查、下载、安装；国内自动镜像回退）
 - **1.0.1**：改用正式发布签名（v1 + v2 双签），功能同 1.0.0
 - **1.0.0**：平板 HD 版首发 —— 沉浸歌词页（CD 转盘封面）、点歌词或封面进入、外文歌译文完整显示、播放页与歌词页缩放过渡
 
