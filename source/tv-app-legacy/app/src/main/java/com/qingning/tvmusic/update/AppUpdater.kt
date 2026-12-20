@@ -5,21 +5,30 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 应用内更新（走 GitHub Release 合集，不走 GitHub API）：
@@ -28,9 +37,12 @@ import java.util.concurrent.TimeUnit
  *  2. 下载：GET <asset> → filesDir/update/<asset>（带进度）
  *  3. 安装：FileProvider 暴露 apk → ACTION_VIEW 拉起系统安装器；Android 8+ 先引导「允许安装未知来源应用」
  *
- * 网络：国内直连 github.com 的 443 经常超时，所以按 [BASES] 顺序回退：
- *   ① GitHub 直连（境外/有代理最快） ② gh-proxy 镜像（国内实测可达）
- * 检查成功后记住可用源，下载复用同一源；全部失败则报错。直链始终指向 latest，无需鉴权、不计 API 配额。
+ * 选源逻辑（[BASES]：① GitHub 直连 ② gh-proxy 境内镜像）：
+ *  - 首次、或记住的源失败时：两个源**并发竞速**，谁先返回合法的 versions.json 就用谁并记住，
+ *    另一个立即取消。只等最快的那个源，不会先干等直连超时再换镜像。
+ *  - 之后检查 / 下载都直接用记住的源（只发 1 次请求）；记住的源出错时自动重新竞速选源。
+ *  - APK 由系统安装器校验签名，镜像只能转发原包，改过的包装不上。
+ * 直链始终指向 latest，无需鉴权、不计 API 配额。
  */
 object AppUpdater {
     private val BASES: List<String> = listOf(
@@ -38,6 +50,9 @@ object AppUpdater {
         "https://gh-proxy.com/https://github.com/ziyang89/QingningMusic/releases/latest/download/",
     )
     private const val VERSIONS_FILE = "versions.json"
+    private const val PREFS = "qn_update"
+    private const val KEY_SRC = "src_base"
+    private const val TAG = "AppUpdater"
 
     /** versions.json 里本包对应的键：TV 主版 = "tv"；TV 兼容版工程改成 "tvLegacy" */
     private const val CHANNEL = "tvLegacy"
@@ -63,7 +78,6 @@ object AppUpdater {
         .build()
 
     private var busy = false
-    private var activeBase: String = BASES[0]
 
     private class Latest(val versionCode: Long, val versionName: String, val asset: String)
 
@@ -84,10 +98,21 @@ object AppUpdater {
         }
     }
 
+    // ---------- 记住可用源 ----------
+
+    private fun savedBase(ctx: Context): String? {
+        val b = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SRC, null)
+        return if (b != null && b in BASES) b else null
+    }
+
+    private fun saveBase(ctx: Context, base: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_SRC, base).apply()
+    }
+
     /** 启动时静默检查：24 小时内只查一次；失败不留痕（保持 IDLE），不打扰播放 */
     fun autoCheck(ctx: Context) {
         val app = ctx.applicationContext
-        val sp = app.getSharedPreferences("qn_update", Context.MODE_PRIVATE)
+        val sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (now - sp.getLong("last_auto", 0L) < 24L * 3600 * 1000) {
             return
@@ -106,9 +131,11 @@ object AppUpdater {
             state = State(phase = Phase.CHECKING)
         }
         scope.launch {
+            val t0 = SystemClock.elapsedRealtime()
             try {
-                val latest = withContext(Dispatchers.IO) { fetchLatest() }
+                val latest = withContext(Dispatchers.IO) { fetchLatest(app) }
                 val (code, name) = withContext(Dispatchers.IO) { versionInfo(app) }
+                Log.i(TAG, "check done in ${SystemClock.elapsedRealtime() - t0}ms, latest=${latest.versionCode}")
                 state = if (latest.versionCode > code) {
                     State(phase = Phase.AVAILABLE, latestVersion = latest.versionName, asset = latest.asset)
                 } else if (silent) {
@@ -117,6 +144,7 @@ object AppUpdater {
                     State(phase = Phase.UP_TO_DATE, latestVersion = name)
                 }
             } catch (e: Exception) {
+                Log.w(TAG, "check failed in ${SystemClock.elapsedRealtime() - t0}ms: ${e.message}")
                 state = if (silent) {
                     State()
                 } else {
@@ -128,32 +156,97 @@ object AppUpdater {
         }
     }
 
-    /** 依次尝试各个源，成功即记住 [activeBase] */
-    private fun fetchLatest(): Latest {
-        var lastErr: Exception? = null
-        val order = listOf(activeBase) + BASES.filter { it != activeBase }
-        for (base in order) {
+    // ---------- 取版本信息 ----------
+
+    /** 有记住的源就只问它一次；没有（首次）或它失败了，就让所有源并发竞速 */
+    private suspend fun fetchLatest(app: Context): Latest {
+        val saved = savedBase(app)
+        if (saved != null) {
             try {
-                val req = Request.Builder().url(base + VERSIONS_FILE).build()
-                client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        throw IllegalStateException("HTTP ${resp.code}")
-                    }
-                    val text = resp.body?.string() ?: throw IllegalStateException("空响应")
-                    val obj = JSONObject(text).optJSONObject(CHANNEL)
-                        ?: throw IllegalStateException("版本信息缺失")
-                    activeBase = base
-                    return Latest(
-                        versionCode = obj.optLong("versionCode", 0L),
-                        versionName = obj.optString("versionName", ""),
-                        asset = obj.optString("asset", ""),
-                    )
-                }
+                val latest = fetchFrom(saved)
+                Log.i(TAG, "fetch via saved source: $saved")
+                return latest
             } catch (e: Exception) {
-                lastErr = e
+                // 记住的源失效（比如镜像临时不可用）：重新竞速选源
+                Log.w(TAG, "saved source failed (${e.message}), re-racing")
             }
         }
-        throw lastErr ?: IllegalStateException("网络异常")
+        val t0 = SystemClock.elapsedRealtime()
+        val (base, latest) = raceFetch(BASES)
+        saveBase(app, base)
+        Log.i(TAG, "race winner: $base (${SystemClock.elapsedRealtime() - t0}ms)")
+        return latest
+    }
+
+    private fun fetchFrom(base: String): Latest {
+        val req = Request.Builder().url(base + VERSIONS_FILE).build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("HTTP ${resp.code}")
+            }
+            val text = resp.body?.string() ?: throw IllegalStateException("空响应")
+            return parseLatest(text)
+        }
+    }
+
+    private fun parseLatest(text: String): Latest {
+        val obj = JSONObject(text).optJSONObject(CHANNEL)
+            ?: throw IllegalStateException("版本信息缺失")
+        val code = obj.optLong("versionCode", 0L)
+        val name = obj.optString("versionName", "")
+        val asset = obj.optString("asset", "")
+        if (code <= 0L || asset.isEmpty()) {
+            throw IllegalStateException("版本信息缺失")
+        }
+        return Latest(code, name, asset)
+    }
+
+    /** 并发请求所有源，第一个返回合法版本信息的胜出，其余立即取消 */
+    private suspend fun raceFetch(bases: List<String>): Pair<String, Latest> {
+        val winner = CompletableDeferred<Pair<String, Latest>>()
+        val calls: List<Call> = bases.map { base ->
+            client.newCall(Request.Builder().url(base + VERSIONS_FILE).build())
+        }
+        val failed = AtomicInteger(0)
+        val lastErr = AtomicReference<Exception?>(null)
+        calls.forEachIndexed { i, call ->
+            val base = bases[i]
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    lastErr.set(e)
+                    if (failed.incrementAndGet() == calls.size) {
+                        winner.completeExceptionally(e)
+                    }
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val latest: Latest? = try {
+                        response.use { resp ->
+                            if (!resp.isSuccessful) {
+                                throw IllegalStateException("HTTP ${resp.code}")
+                            }
+                            val text = resp.body?.string() ?: throw IllegalStateException("空响应")
+                            parseLatest(text)
+                        }
+                    } catch (e: Exception) {
+                        lastErr.set(e)
+                        null
+                    }
+                    if (latest != null) {
+                        if (winner.complete(base to latest)) {
+                            calls.forEach { if (it !== call) it.cancel() }
+                        }
+                    } else if (failed.incrementAndGet() == calls.size) {
+                        winner.completeExceptionally(lastErr.get() ?: IllegalStateException("网络异常"))
+                    }
+                }
+            })
+        }
+        try {
+            return winner.await()
+        } finally {
+            calls.forEach { it.cancel() }
+        }
     }
 
     fun download(ctx: Context) {
@@ -184,7 +277,7 @@ object AppUpdater {
         }
     }
 
-    /** 下载安装包：从记住的源开始，失败换下一个源重试 */
+    /** 下载安装包：先从记住的源下，失败再按顺序换其他源重试 */
     private fun downloadApk(app: Context, asset: String, version: String): String {
         val dir = File(app.filesDir, "update")
         if (!dir.exists()) {
@@ -193,7 +286,8 @@ object AppUpdater {
         val tmp = File(dir, "$asset.part")
         val dst = File(dir, asset)
         var lastErr: Exception? = null
-        val order = listOf(activeBase) + BASES.filter { it != activeBase }
+        val saved = savedBase(app)
+        val order = (listOfNotNull(saved) + BASES.filter { it != saved }).distinct()
         for (base in order) {
             try {
                 val req = Request.Builder().url(base + asset).build()
@@ -236,10 +330,12 @@ object AppUpdater {
                 if (!tmp.renameTo(dst)) {
                     throw IllegalStateException("保存安装包失败")
                 }
-                activeBase = base
+                saveBase(app, base)
+                Log.i(TAG, "download ok via $base")
                 return dst.absolutePath
             } catch (e: Exception) {
                 lastErr = e
+                Log.w(TAG, "download failed via $base: ${e.message}")
                 tmp.delete()
             }
         }
