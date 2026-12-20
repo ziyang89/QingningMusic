@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import com.qingning.tvmusic.ui.components.formatBytes
 import com.qingning.tvmusic.ui.theme.FnColor
 import com.qingning.tvmusic.ui.theme.FnShape
 import com.qingning.tvmusic.ui.tvInteractive
+import com.qingning.tvmusic.update.AppUpdater
 import kotlinx.coroutines.delay
 
 /** 电视设置：播放与缓存 / 连接；整行可聚焦，确认键触发 */
@@ -135,11 +137,45 @@ fun SettingsScreen(vm: TvViewModel, refocusTick: Int = 0) {
                     onClick = { if (!vm.scanning) vm.rescanLibrary() },
                 )
             }
+            item(key = "s4") {
+                SectionTitle("更新")
+            }
+            item(key = "update") {
+                val st = AppUpdater.state
+                val curVer = remember { AppUpdater.currentVersionName(ctx) }
+                val info: Triple<String, String, Color> = when (st.phase) {
+                    AppUpdater.Phase.IDLE -> Triple("当前版本 $curVer · 点击检查更新", "检查", FnColor.Fg2)
+                    AppUpdater.Phase.CHECKING -> Triple("正在检查更新…", "…", FnColor.Fg3)
+                    AppUpdater.Phase.UP_TO_DATE -> Triple("当前版本 $curVer · 已是最新版本", "已是最新", FnColor.Fg3)
+                    AppUpdater.Phase.AVAILABLE -> Triple("发现新版本 ${st.latestVersion}，点击下载", "下载", FnColor.Mint)
+                    AppUpdater.Phase.DOWNLOADING -> Triple("正在下载 ${st.latestVersion} · ${st.progress}%", "${st.progress}%", FnColor.Mint)
+                    AppUpdater.Phase.READY -> Triple(
+                        if (st.message.isNotEmpty()) st.message else "新版本 ${st.latestVersion} 已下载，点击安装",
+                        "安装", FnColor.Mint,
+                    )
+                    AppUpdater.Phase.ERROR -> Triple("更新失败：${st.message}", "重试", FnColor.BrandSoft)
+                }
+                SettingRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = "应用更新",
+                    subtitle = info.first,
+                    value = info.second,
+                    valueTint = info.third,
+                    onClick = {
+                        when (st.phase) {
+                            AppUpdater.Phase.AVAILABLE -> AppUpdater.download(ctx)
+                            AppUpdater.Phase.READY -> AppUpdater.install(ctx)
+                            AppUpdater.Phase.CHECKING, AppUpdater.Phase.DOWNLOADING -> {}
+                            else -> AppUpdater.check(ctx)
+                        }
+                    },
+                )
+            }
             item(key = "about") {
                 SettingRow(
                     icon = Icons.Rounded.Info,
                     title = "关于青柠音乐 TV",
-                    subtitle = "版本 1.7.1",
+                    subtitle = "版本 1.7.2",
                     value = "",
                     valueTint = FnColor.Fg3,
                     onClick = {},

@@ -17,7 +17,7 @@
 | 版本 | 适用设备 | 安装包 |
 | --- | --- | --- |
 | **车机版** | 安卓车机 / 平板（横屏，Android 7.0+，建议 1280×720+） | [`QingNingMusic-Car-0.9.28.apk`](car/QingNingMusic-Car-0.9.28.apk) |
-| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p，Android 7.0+） | [`QingNingMusic-TV-1.7.1.apk`](tv/QingNingMusic-TV-1.7.1.apk) |
+| **TV 版** | 安卓电视 / 电视盒子（遥控器，1080p，Android 7.0+） | [`QingNingMusic-TV-1.7.2.apk`](tv/QingNingMusic-TV-1.7.2.apk) |
 | **TV 兼容版** | 老款安卓电视（Android 5.0–6.0，如小米电视 4X） | [`QingNingMusic-TV-1.7.1-legacy.apk`](tv/QingNingMusic-TV-1.7.1-legacy.apk) |
 | **平板 HD 版** | 安卓平板（Android 7.0+，横屏大屏，如 2560×1600） | [`QingNingMusic-HD-1.0.1.apk`](pad/QingNingMusic-HD-1.0.1.apk) |
 
@@ -160,6 +160,7 @@
 - **0.9.11**：更名为青柠音乐
 
 **TV 版**
+- **1.7.2**：新增应用内更新（设置 →「应用更新」：检查 GitHub 新版本、下载并拉起系统安装器；国内网络自动走镜像回退）
 - **1.7.1-legacy**：兼容版（minSdk 21，Android 5.0–6.0 老电视可装，如小米电视 4X 的 Android 6.0.1）；版本号与 1.7.1 相同，功能一致，同包名同签名可覆盖安装
 - **1.7.1**：改用正式发布签名（v1 + v2 双签），兼容只认 v1 签名的旧版小米电视固件；功能同 1.7.0
 - **1.7.0**：返回键分层（非首页先回首页）、首页推荐自动轮播、设置页文案精简、移除音效
