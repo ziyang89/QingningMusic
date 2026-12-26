@@ -2,6 +2,18 @@
 
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/) [![Platform](https://img.shields.io/badge/Platform-Android%205.0%2B%20%7C%20TV%20%7C%20Car%20%7C%20Tablet-3DDC84?logo=android&logoColor=white)](https://github.com/ziyang89/QingningMusic/releases) [![GitHub Release](https://img.shields.io/github/v/release/ziyang89/QingningMusic?label=release)](https://github.com/ziyang89/QingningMusic/releases) [![GitHub stars](https://img.shields.io/github/stars/ziyang89/QingningMusic?style=social)](https://github.com/ziyang89/QingningMusic)
 
+
+> [!IMPORTANT]
+> **本仓库已停止更新（仅修复重大 Bug），请前往「青柠音乐生态版」**
+>
+> 青柠音乐已升级为 **青柠音乐生态版**：独立 Rust 服务端（内置 Web 端）+ Windows 桌面端 + 手机 / 平板 / TV / TV 兼容版 / 车机六端客户端，新增小爱音箱流转、扫码登录、歌单、在线补全歌词封面、飞牛 fnOS 应用包等功能，持续更新中。
+>
+> - 新仓库：<https://github.com/ziyang89/QingningMusicEcosystem>
+> - 下载与更新（全端合集）：<https://github.com/ziyang89/QingningMusicEcosystem/releases/latest>
+> - 产品介绍：<https://ziyang89.github.io/QingningMusicEcosystem/>
+>
+> 本仓库现有版本（车机版 / TV 版 / TV 兼容版 / 平板 HD 版）的安装包与源码继续保留，仅修复重大 Bug；新功能与新版本都在生态版发布。
+
 一款连接你的**飞牛 NAS** 的本地音乐播放器，把整曲库搬上大屏。同一套曲库、同一套推荐与歌词，提供**车机版**、**TV 版**（含老电视兼容版）与**平板 HD 版**三类独立应用，各自针对屏幕与操作方式深度适配。
 
 - **车机版**：横屏大按钮、方向盘按键、驾驶模式，行驶中也能盲操
@@ -13,6 +25,8 @@
 ---
 
 ## 下载安装
+
+> 本仓库为旧版（直连 NAS，已停止功能更新）；最新版本请前往 [青柠音乐生态版 Releases](https://github.com/ziyang89/QingningMusicEcosystem/releases/latest) 下载。
 
 | 版本 | 适用设备 | 安装包 |
 | --- | --- | --- |
